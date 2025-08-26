@@ -35,24 +35,32 @@ public class VendingMachine {
         }
     }
 
-    public ItemSlot getItemSlot(Integer slotId) throws InvalidSlotException {
-        validateSlotId(slotId);
-        ItemSlot itemSlot = slotIdToItemSlot.get(slotId);
-        validateSufficientQtyAvailable(itemSlot);
-        return itemSlot;
+    public void addCoin(Coin coin) {
+        this.state.insertCoin(coin);
     }
 
-    private void validateSlotId(Integer slotId) throws InvalidSlotException {
-        if (slotId == null || !slotIdToItemSlot.containsKey(slotId)) {
-            throw new InvalidSlotException(String.format("Invalid slot id: %s", slotId));
+    public void selectProduct(int slotId) {
+        this.state.selectItem(slotId);
+    }
+
+    public void cancel() {
+        this.state.cancel();
+    }
+
+    public void dispenseItem() {
+        if(this.selectedSlotId == null) {
+            System.out.println("Please select Item first");
+            return;
         }
+        this.state.dispense();
     }
 
-    private static void validateSufficientQtyAvailable(ItemSlot itemSlot) {
-        if (itemSlot.getQuantity() <= 0) {
-            throw new InsufficientQuantityException(String.format("Insufficient quantity of %s, " +
-                            "please select a different item",
-                    itemSlot.getItem().getName()));
+    public void restock(int slotId, int quantity) {
+        try {
+            ItemSlot itemSlot = getItemSlot(slotId);
+            itemSlot.restock(quantity);
+        } catch (InvalidSlotException e) {
+            System.out.println(e.getMessage());
         }
     }
 
@@ -88,41 +96,33 @@ public class VendingMachine {
         }
     }
 
+    public ItemSlot getItemSlot(Integer slotId) throws InvalidSlotException {
+        validateSlotId(slotId);
+        ItemSlot itemSlot = slotIdToItemSlot.get(slotId);
+        validateSufficientQtyAvailable(itemSlot);
+        return itemSlot;
+    }
+
+    private void validateSlotId(Integer slotId) throws InvalidSlotException {
+        if (slotId == null || !slotIdToItemSlot.containsKey(slotId)) {
+            throw new InvalidSlotException(String.format("Invalid slot id: %s", slotId));
+        }
+    }
+
+    private void validateSufficientQtyAvailable(ItemSlot itemSlot) {
+        if (itemSlot.getQuantity() <= 0) {
+            throw new InsufficientQuantityException(String.format("Insufficient quantity of %s, " +
+                            "please select a different item",
+                    itemSlot.getItem().getName()));
+        }
+    }
+
     public void showInventory() {
         slotIdToItemSlot.forEach((slotId, itemSlot) -> {
             Item item = itemSlot.getItem();
             System.out.printf("SlotId: %s, ItemName: %s, ItemPrice: %s, Qty: %s%n",
                     slotId, item.getName(), item.getPrice(), itemSlot.getQuantity());
         });
-    }
-
-    public void addCoin(Coin coin) {
-        this.state.insertCoin(coin);
-    }
-
-    public void selectProduct(int slotId) {
-        this.state.selectItem(slotId);
-    }
-
-    public void cancel() {
-        this.state.cancel();
-    }
-
-    public void dispenseItem() {
-        if(this.selectedSlotId == null) {
-            System.out.println("Please select Item first");
-            return;
-        }
-        this.state.dispense();
-    }
-
-    public void restock(int slotId, int quantity) {
-        try {
-            ItemSlot itemSlot = getItemSlot(slotId);
-            itemSlot.restock(quantity);
-        } catch (InvalidSlotException e) {
-            System.out.println(e.getMessage());
-        }
     }
 
     public void addBalance(int amount) {
