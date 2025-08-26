@@ -1,10 +1,10 @@
 package org.example.interview.dto;
 
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 
 @AllArgsConstructor
-@Data
+@Getter
 public class Item {
 
     private String name;

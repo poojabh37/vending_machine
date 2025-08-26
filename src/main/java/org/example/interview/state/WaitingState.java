@@ -3,27 +3,25 @@ package org.example.interview.state;
 import lombok.AllArgsConstructor;
 import org.example.interview.dto.VendingMachine;
 import org.example.interview.enums.Coin;
-import org.example.interview.enums.StateType;
 
 @AllArgsConstructor
 public class WaitingState implements VendingMachineState {
 
-    private VendingMachine vendingMachine;
+    private final VendingMachine vendingMachine;
 
     @Override
     public void insertCoin(Coin coin) {
         if (coin == null) {
-            System.out.println("Please enter valid coin");
+            System.out.println("Please insert valid coin");
             return;
         }
-        int currBal = vendingMachine.getBalance();
-        vendingMachine.setBalance(currBal + coin.getValue());
-        vendingMachine.changeState(StateType.HAS_MONEY);
+        vendingMachine.addBalance(coin.getValue());
+        vendingMachine.setState(new HasMoneyState(vendingMachine));
     }
 
     @Override
     public void selectItem(int slotId) {
-        System.out.println("Please insert coins first");
+        System.out.println("Please insert coins before selecting an item");
     }
 
     @Override

@@ -7,7 +7,7 @@ import org.example.interview.enums.Coin;
 @AllArgsConstructor
 public class ProductSelectedState implements VendingMachineState {
 
-    private VendingMachine vendingMachine;
+    private final VendingMachine vendingMachine;
 
     @Override
     public void insertCoin(Coin coin) {
@@ -30,6 +30,5 @@ public class ProductSelectedState implements VendingMachineState {
         vendingMachine.reduceQtyOfSelectedItem();
         vendingMachine.returnChange();
         vendingMachine.reset();
-
     }
 }

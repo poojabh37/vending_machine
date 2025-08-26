@@ -1,12 +1,10 @@
 package org.example.interview.dto;
 
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import org.example.interview.enums.Coin;
-import org.example.interview.enums.StateType;
 import org.example.interview.exception.InsufficientQuantityException;
 import org.example.interview.exception.InvalidSlotException;
-import org.example.interview.state.HasMoneyState;
-import org.example.interview.state.ProductSelectedState;
 import org.example.interview.state.VendingMachineState;
 import org.example.interview.state.WaitingState;
 
@@ -14,7 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-@Data
+@Getter
+@Setter
 public class VendingMachine {
 
     private Map<Integer, ItemSlot> slotIdToItemSlot;
@@ -24,7 +23,7 @@ public class VendingMachine {
 
     public VendingMachine(List<ItemSlot> itemSlots) {
         initItemSlots(itemSlots);
-        changeState(StateType.WAITING);
+        this.state = new WaitingState(this);
     }
 
     private void initItemSlots(List<ItemSlot> itemSlots) {
@@ -36,7 +35,7 @@ public class VendingMachine {
         }
     }
 
-    public ItemSlot getItemSlot(Integer slotId) throws Exception {
+    public ItemSlot getItemSlot(Integer slotId) throws InvalidSlotException {
         validateSlotId(slotId);
         ItemSlot itemSlot = slotIdToItemSlot.get(slotId);
         validateSufficientQtyAvailable(itemSlot);
@@ -45,11 +44,11 @@ public class VendingMachine {
 
     private void validateSlotId(Integer slotId) throws InvalidSlotException {
         if (slotId == null || !slotIdToItemSlot.containsKey(slotId)) {
-            throw new InvalidSlotException("Invalid slot id");
+            throw new InvalidSlotException(String.format("Invalid slot id: %s", slotId));
         }
     }
 
-    private static void validateSufficientQtyAvailable(ItemSlot itemSlot) throws InsufficientQuantityException {
+    private static void validateSufficientQtyAvailable(ItemSlot itemSlot) {
         if (itemSlot.getQuantity() <= 0) {
             throw new InsufficientQuantityException(String.format("Insufficient quantity of %s, " +
                             "please select a different item",
@@ -62,31 +61,18 @@ public class VendingMachine {
         return balance >= price;
     }
 
-    public void changeState(StateType stateType) {
-        this.state = getState(stateType);
-    }
-
-    private VendingMachineState getState(StateType stateType) {
-        return switch (stateType) {
-            case WAITING -> new WaitingState(this);
-            case HAS_MONEY -> new HasMoneyState(this);
-            case PRODUCT_SELECTED -> new ProductSelectedState(this);
-        };
-
-    }
-
     public void reset() {
         System.out.println("Resetting Vending Machine state");
         this.balance = 0;
         this.selectedSlotId = null;
-        changeState(StateType.WAITING);
+        this.state = new WaitingState(this);
     }
 
     public void reduceQtyOfSelectedItem() {
         try {
             ItemSlot itemSlot = getItemSlot(selectedSlotId);
             itemSlot.reduceQty();
-        } catch (Exception e) {
+        } catch (InvalidSlotException e) {
             System.out.println(e.getMessage());
         }
     }
@@ -97,7 +83,7 @@ public class VendingMachine {
             int price = itemSlot.getItem().getPrice();
             int change = balance - price;
             System.out.printf("Returning change: Rs %s%n", change);
-        } catch (Exception e) {
+        } catch (InvalidSlotException e) {
             System.out.println(e.getMessage());
         }
     }
@@ -123,6 +109,24 @@ public class VendingMachine {
     }
 
     public void dispenseItem() {
+        if(this.selectedSlotId == null) {
+            System.out.println("Please select Item first");
+            return;
+        }
         this.state.dispense();
+    }
+
+    public void restock(int slotId, int quantity) {
+        try {
+            ItemSlot itemSlot = getItemSlot(slotId);
+            itemSlot.restock(quantity);
+        } catch (InvalidSlotException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public void addBalance(int amount) {
+        this.balance += amount;
+        System.out.printf("Coin inserted: %s, New Balance: Rs %s%n", amount, this.balance);
     }
 }
